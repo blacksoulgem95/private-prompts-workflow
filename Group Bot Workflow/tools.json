@@ -1,0 +1,1790 @@
+{
+    "nodes": [
+      {
+        "parameters": {
+          "inputSource": "jsonExample",
+          "jsonExample": "{\n  \"toolName\": \"SearchEvents\",\n  \"parameters\": {\n    \"query\": \"bondage\",\n    \"city\": \"Roma\",\n    \"date\": \"2025-09-20\"\n  }\n}\n\n// Available tools:\n// SearchEvents(query, city, date)\n// EventDetails(event_id)\n// ListUpcomingEvents(city, limit)\n// GetTopicList()\n// ReplyToTopic(topic_id, message)\n// ModerationCheck(message)\n// ExplainPractice(practice_name)\n// SafetyChecklist(practice_name)\n// GlossaryLookup(term)\n// GetItalianCities()\n// TravelTips(city, event_id)\n// LegalNote(topic)\n// TellAnecdote()\n// CityTrivia()\n// CeremonialGreeting(user_name)\n// ConsentReminder()\n// RiskWarning(practice_name)\n// AftercareTips(practice_name)"
+        },
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          -3456,
+          1584
+        ],
+        "id": "18590a89-7caa-498e-bdff-2976ba38c1e7",
+        "name": "When Executed by Another Workflow"
+      },
+      {
+        "parameters": {
+          "functionCode": "const toolName = $json['toolName'];\nconst parameters = $json['parameters'] || {};\nreturn [{ json: { toolName, parameters } }];"
+        },
+        "name": "Prepare Tool",
+        "type": "n8n-nodes-base.function",
+        "typeVersion": 1,
+        "position": [
+          -3232,
+          1584
+        ],
+        "id": "d1ba0cdc-3f9c-49d9-b1b5-c616db7eb4fa"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT * FROM events WHERE city LIKE ? AND (title LIKE ? OR description LIKE ?) LIMIT 10"
+        },
+        "name": "SearchEvents DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          -480
+        ],
+        "id": "82793327-51e9-4eb0-921e-53a6524c427c"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT * FROM events WHERE id = ?"
+        },
+        "name": "EventDetails DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          -288
+        ],
+        "id": "d829b049-4366-4761-b4dc-154a27d319a9"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT * FROM events WHERE city = ? AND date >= CURDATE() ORDER BY date ASC LIMIT ?"
+        },
+        "name": "ListUpcomingEvents DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          -96
+        ],
+        "id": "393328a3-e878-45e8-823d-72762b225b00"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT * FROM topics WHERE active = 1 ORDER BY last_activity DESC"
+        },
+        "name": "GetTopicList DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          96
+        ],
+        "id": "4e1724d9-9323-412a-b0bb-087071544042"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "INSERT INTO topic_replies (topic_id, message, created_at) VALUES (?, ?, NOW())"
+        },
+        "name": "ReplyToTopic DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          288
+        ],
+        "id": "73a78740-5725-40d4-b430-85c2ab78723d"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Analizza il seguente messaggio per determinare se è appropriato per una comunità BDSM rispettosa. Controlla per contenuti offensivi, kinkshaming, o messaggi non coerenti con il contesto.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Messaggio da analizzare: {{ $json.parameters.message }}\n\nDetermina se questo messaggio è sicuro (safe) o non sicuro (unsafe) per la comunità BDSM. Considera:\n- Presenza di contenuti offensivi\n- Kinkshaming o giudizi morali\n- Coerenza con il contesto BDSM\n- Rispetto del consenso e della sicurezza"
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -1664,
+          7184
+        ],
+        "id": "7d9f236b-c54e-4770-9e8d-367dec2b02d6",
+        "name": "ModerationCheck LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -1592,
+          7616
+        ],
+        "id": "1e18853f-2817-49f0-b62f-9ce89a2404c3",
+        "name": "ModerationCheck Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"status\": {\n      \"type\": \"string\",\n      \"enum\": [\"safe\", \"unsafe\"],\n      \"description\": \"Indica se il messaggio è sicuro o non sicuro per la comunità BDSM.\"\n    },\n    \"reason\": {\n      \"type\": \"string\",\n      \"description\": \"Breve spiegazione del motivo per cui il messaggio è considerato safe o unsafe.\"\n    }\n  },\n  \"required\": [\"status\", \"reason\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -1588,
+          7408
+        ],
+        "id": "e5b23a9d-6899-4bb8-b37f-fd0a46294b53",
+        "name": "ModerationCheck Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Spiega una pratica BDSM in modo educativo e rispettoso, evidenziando rischi e importanza del consenso senza dare giudizi morali.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Pratica da spiegare: {{ $json.parameters.practice_name }}\n\nFornisci una spiegazione completa che includa:\n- Descrizione della pratica\n- Tecniche di base\n- Rischi principali\n- Importanza del consenso\n- Suggerimenti per la sicurezza\n- Note sull'aftercare\n\nMantieni un tono educativo e non giudicante."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          864
+        ],
+        "id": "847f9805-5a1a-44b7-bcfe-f0db7d9865dd",
+        "name": "ExplainPractice LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          1296
+        ],
+        "id": "69a20d13-218d-4a45-ab1f-56b84a144085",
+        "name": "ExplainPractice Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"description\": {\n      \"type\": \"string\",\n      \"description\": \"Descrizione dettagliata della pratica BDSM.\"\n    },\n    \"techniques\": {\n      \"type\": \"string\",\n      \"description\": \"Tecniche di base per praticare in sicurezza.\"\n    },\n    \"risks\": {\n      \"type\": \"string\",\n      \"description\": \"Rischi principali e come mitigarli.\"\n    },\n    \"consent\": {\n      \"type\": \"string\",\n      \"description\": \"Importanza del consenso e comunicazione.\"\n    },\n    \"safety_tips\": {\n      \"type\": \"string\",\n      \"description\": \"Suggerimenti pratici per la sicurezza.\"\n    },\n    \"aftercare\": {\n      \"type\": \"string\",\n      \"description\": \"Note sull'aftercare appropriato.\"\n    }\n  },\n  \"required\": [\"description\", \"techniques\", \"risks\", \"consent\", \"safety_tips\", \"aftercare\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          1088
+        ],
+        "id": "e02e1c31-2e3c-409a-94f3-99a59026fb14",
+        "name": "ExplainPractice Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Fornisci una checklist di sicurezza dettagliata per una pratica BDSM specifica.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Pratica per la checklist di sicurezza: {{ $json.parameters.practice_name }}\n\nCrea una checklist completa che includa:\n- Preparazione prima della sessione\n- Attrezzature necessarie e controlli\n- Posizioni sicure e tecniche\n- Segnali di stop e comunicazione\n- Controlli durante la sessione\n- Procedure di emergenza\n- Aftercare post-sessione\n\nOrganizza in punti chiari e pratici."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          1472
+        ],
+        "id": "2407bc3d-3cbd-4653-843d-4ce91686d9cd",
+        "name": "SafetyChecklist LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          1904
+        ],
+        "id": "52f59ac4-54a9-4d8c-8a3f-88e8ef9010ba",
+        "name": "SafetyChecklist Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"preparation\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Lista di preparazione prima della sessione.\"\n    },\n    \"equipment\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Attrezzature necessarie e controlli.\"\n    },\n    \"techniques\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Tecniche sicure e posizioni.\"\n    },\n    \"communication\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Segnali di stop e comunicazione.\"\n    },\n    \"monitoring\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Controlli durante la sessione.\"\n    },\n    \"emergency\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Procedure di emergenza.\"\n    },\n    \"aftercare\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Aftercare post-sessione.\"\n    }\n  },\n  \"required\": [\"preparation\", \"equipment\", \"techniques\", \"communication\", \"monitoring\", \"emergency\", \"aftercare\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          1696
+        ],
+        "id": "153a97f0-1941-4594-9bed-0e7f4cdadd6e",
+        "name": "SafetyChecklist Parser"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT definition FROM glossary WHERE term = ?"
+        },
+        "name": "GlossaryLookup DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          480
+        ],
+        "id": "09de422c-4bec-4cdf-be94-80d1e49c5c5f"
+      },
+      {
+        "parameters": {
+          "operation": "executeQuery",
+          "query": "SELECT DISTINCT city FROM events"
+        },
+        "name": "GetItalianCities DB",
+        "type": "n8n-nodes-base.mySql",
+        "typeVersion": 1,
+        "position": [
+          -882,
+          672
+        ],
+        "id": "2e1fc23a-e3c7-47c2-a650-92d5561614e9"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Fornisci consigli pratici per raggiungere un evento BDSM, inclusi trasporti, alloggi e logistica.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Città: {{ $json.parameters.city }}\nEvento ID: {{ $json.parameters.event_id }}\n\nFornisci consigli pratici per:\n- Trasporti pubblici e privati\n- Alloggi vicini all'evento\n- Parcheggi disponibili\n- Orari e frequenze\n- Costi approssimativi\n- Consigli per la privacy\n- Accessibilità\n- Sicurezza personale\n\nMantieni un tono pratico e utile."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          2080
+        ],
+        "id": "6e69ef78-e004-49b4-82f4-6a40de302063",
+        "name": "TravelTips LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          2512
+        ],
+        "id": "c5ef5f0a-0649-47d5-a629-9968b8fd4041",
+        "name": "TravelTips Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"transport\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"public\": {\n          \"type\": \"string\",\n          \"description\": \"Opzioni di trasporto pubblico.\"\n        },\n        \"private\": {\n          \"type\": \"string\",\n          \"description\": \"Opzioni di trasporto privato.\"\n        },\n        \"parking\": {\n          \"type\": \"string\",\n          \"description\": \"Informazioni sui parcheggi.\"\n        }\n      },\n      \"required\": [\"public\", \"private\", \"parking\"]\n    },\n    \"accommodation\": {\n      \"type\": \"string\",\n      \"description\": \"Suggerimenti per alloggi.\"\n    },\n    \"logistics\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"timing\": {\n          \"type\": \"string\",\n          \"description\": \"Orari e frequenze.\"\n        },\n        \"costs\": {\n          \"type\": \"string\",\n          \"description\": \"Costi approssimativi.\"\n        },\n        \"privacy\": {\n          \"type\": \"string\",\n          \"description\": \"Consigli per la privacy.\"\n        }\n      },\n      \"required\": [\"timing\", \"costs\", \"privacy\"]\n    },\n    \"safety\": {\n      \"type\": \"string\",\n      \"description\": \"Consigli per la sicurezza personale.\"\n    }\n  },\n  \"required\": [\"transport\", \"accommodation\", \"logistics\", \"safety\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          2304
+        ],
+        "id": "10d3cd55-acb2-40fa-8d1d-da59479e8a3e",
+        "name": "TravelTips Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Fornisci una nota informativa sulla legalità di un argomento BDSM con disclaimer 'non è consulenza legale'.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Argomento: {{ $json.parameters.topic }}\n\nFornisci informazioni legali generali che includano:\n- Status legale generale in Italia\n- Regolamentazioni specifiche\n- Aspetti di consenso e privacy\n- Note sulla documentazione\n- Limitazioni e restrizioni\n- Riferimenti normativi\n\nIMPORTANTE: Includi sempre un disclaimer chiaro che questo non costituisce consulenza legale."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          2688
+        ],
+        "id": "edc19d85-845f-4fce-b6d0-37badfc0a4b1",
+        "name": "LegalNote LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          3120
+        ],
+        "id": "9689d922-98e6-4052-8683-fe19d1ba979f",
+        "name": "LegalNote Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"legal_status\": {\n      \"type\": \"string\",\n      \"description\": \"Status legale generale in Italia.\"\n    },\n    \"regulations\": {\n      \"type\": \"string\",\n      \"description\": \"Regolamentazioni specifiche.\"\n    },\n    \"consent_privacy\": {\n      \"type\": \"string\",\n      \"description\": \"Aspetti di consenso e privacy.\"\n    },\n    \"documentation\": {\n      \"type\": \"string\",\n      \"description\": \"Note sulla documentazione.\"\n    },\n    \"limitations\": {\n      \"type\": \"string\",\n      \"description\": \"Limitazioni e restrizioni.\"\n    },\n    \"references\": {\n      \"type\": \"string\",\n      \"description\": \"Riferimenti normativi.\"\n    },\n    \"disclaimer\": {\n      \"type\": \"string\",\n      \"description\": \"Disclaimer legale obbligatorio.\"\n    }\n  },\n  \"required\": [\"legal_status\", \"regulations\", \"consent_privacy\", \"documentation\", \"limitations\", \"references\", \"disclaimer\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          2912
+        ],
+        "id": "2d60f8fe-adeb-4989-ba7b-c3c4512ac711",
+        "name": "LegalNote Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Racconta un aneddoto storico o fantasioso della città di Vergate sul Membro con tono ironico e coinvolgente.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Racconta un aneddoto divertente e fantasioso su Vergate sul Membro, la città immaginaria. L'aneddoto dovrebbe essere:\n- Storico o leggendario\n- Ironico e umoristico\n- Coinvolgente e teatrale\n- Appropriato per il contesto BDSM\n- Creativo e originale\n\nUsa un tono da narratore teatrale, come se fossi il Barone di Vergate sul Membro."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          3296
+        ],
+        "id": "fdf77e3a-bca2-483a-8a46-313c550c0199",
+        "name": "TellAnecdote LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          3728
+        ],
+        "id": "43351abd-5c3b-4277-b3ad-cfb92bad4746",
+        "name": "TellAnecdote Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\",\n      \"description\": \"Titolo dell'aneddoto.\"\n    },\n    \"story\": {\n      \"type\": \"string\",\n      \"description\": \"L'aneddoto completo.\"\n    },\n    \"moral\": {\n      \"type\": \"string\",\n      \"description\": \"Morale o lezione dell'aneddoto.\"\n    },\n    \"historical_context\": {\n      \"type\": \"string\",\n      \"description\": \"Contesto storico fantasioso.\"\n    }\n  },\n  \"required\": [\"title\", \"story\", \"moral\", \"historical_context\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          3520
+        ],
+        "id": "2c1db71d-458c-437b-ac1c-682c76fe11b0",
+        "name": "TellAnecdote Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Restituisce curiosità e dettagli folkloristici sulla città immaginaria di Vergate sul Membro.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Fornisci curiosità e dettagli folkloristici su Vergate sul Membro, la città immaginaria. Includi:\n- Storia fantasiosa della città\n- Tradizioni locali inventate\n- Personaggi leggendari\n- Luoghi di interesse immaginari\n- Curiosità geografiche\n- Eventi storici inventati\n- Folklore e leggende\n\nMantieni un tono divertente e creativo, appropriato per il contesto BDSM."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          3904
+        ],
+        "id": "114c64a1-2a2b-4933-adbf-807091486c4a",
+        "name": "CityTrivia LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          4336
+        ],
+        "id": "0c544490-17b1-407f-ac34-ca756666e42d",
+        "name": "CityTrivia Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"history\": {\n      \"type\": \"string\",\n      \"description\": \"Storia fantasiosa della città.\"\n    },\n    \"traditions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Tradizioni locali inventate.\"\n    },\n    \"landmarks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Luoghi di interesse immaginari.\"\n    },\n    \"legends\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Leggende e folklore.\"\n    },\n    \"geography\": {\n      \"type\": \"string\",\n      \"description\": \"Curiosità geografiche.\"\n    },\n    \"events\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Eventi storici inventati.\"\n    }\n  },\n  \"required\": [\"history\", \"traditions\", \"landmarks\", \"legends\", \"geography\", \"events\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          4128
+        ],
+        "id": "7fb0bfe7-3bbf-4928-bcdf-15a14c4edf13",
+        "name": "CityTrivia Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Fornisci un saluto teatrale e istituzionale con tono ironico e coinvolgente per il Barone di Vergate sul Membro.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Nome utente: {{ $json.parameters.user_name }}\n\nCrea un saluto cerimoniale teatrale e istituzionale per il Barone di Vergate sul Membro. Il saluto dovrebbe essere:\n- Teatrale e pomposo\n- Ironico e divertente\n- Coinvolgente e accogliente\n- Appropriato per il contesto BDSM\n- Personalizzato con il nome utente\n- In stile medievale/rinascimentale\n\nUsa un linguaggio formale ma ironico, come se fossi un nobile eccentrico."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          4512
+        ],
+        "id": "c1969c0b-64dd-4898-9a1a-8f1291c9c4c9",
+        "name": "CeremonialGreeting LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          4944
+        ],
+        "id": "0215731f-baae-4d7b-8eec-17a790404036",
+        "name": "CeremonialGreeting Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"greeting\": {\n      \"type\": \"string\",\n      \"description\": \"Il saluto cerimoniale completo.\"\n    },\n    \"title\": {\n      \"type\": \"string\",\n      \"description\": \"Titolo nobiliare assegnato all'utente.\"\n    },\n    \"welcome_message\": {\n      \"type\": \"string\",\n      \"description\": \"Messaggio di benvenuto personalizzato.\"\n    },\n    \"ceremonial_gesture\": {\n      \"type\": \"string\",\n      \"description\": \"Gesto cerimoniale descritto.\"\n    }\n  },\n  \"required\": [\"greeting\", \"title\", \"welcome_message\", \"ceremonial_gesture\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          4736
+        ],
+        "id": "d1f6f91e-755a-4e25-aad6-c57f4a9e1340",
+        "name": "CeremonialGreeting Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Ricorda brevemente che ogni pratica BDSM richiede consenso esplicito e informato.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Fornisci un promemoria breve e chiaro sull'importanza del consenso nel BDSM. Includi:\n- Definizione di consenso esplicito e informato\n- Importanza della comunicazione\n- Revocabilità del consenso\n- Controlli di sicurezza\n- Rispetto dei limiti\n- Comunicazione continua\n\nMantieni un tono educativo e rispettoso, enfatizzando la sicurezza e il rispetto."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          5120
+        ],
+        "id": "1d171034-588b-4f58-8246-fcdf16132a82",
+        "name": "ConsentReminder LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          5552
+        ],
+        "id": "d4b04e42-9953-4bb9-8b2d-9d7505a52729",
+        "name": "ConsentReminder Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"definition\": {\n      \"type\": \"string\",\n      \"description\": \"Definizione di consenso esplicito e informato.\"\n    },\n    \"communication\": {\n      \"type\": \"string\",\n      \"description\": \"Importanza della comunicazione.\"\n    },\n    \"revocability\": {\n      \"type\": \"string\",\n      \"description\": \"Revocabilità del consenso.\"\n    },\n    \"safety_checks\": {\n      \"type\": \"string\",\n      \"description\": \"Controlli di sicurezza.\"\n    },\n    \"boundaries\": {\n      \"type\": \"string\",\n      \"description\": \"Rispetto dei limiti.\"\n    },\n    \"ongoing_communication\": {\n      \"type\": \"string\",\n      \"description\": \"Comunicazione continua.\"\n    }\n  },\n  \"required\": [\"definition\", \"communication\", \"revocability\", \"safety_checks\", \"boundaries\", \"ongoing_communication\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          5344
+        ],
+        "id": "328eb93c-ab02-43f6-bdbd-c38202a2d937",
+        "name": "ConsentReminder Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Evidenzia i rischi principali di una pratica BDSM in modo chiaro ma non moralistico.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Pratica: {{ $json.parameters.practice_name }}\n\nEvidenzia i rischi principali di questa pratica BDSM in modo:\n- Chiaro e diretto\n- Non moralistico\n- Educativo\n- Basato sui fatti\n- Pratico e utile\n\nIncludi:\n- Rischi fisici specifici\n- Rischi emotivi\n- Fattori di rischio\n- Come mitigare i rischi\n- Segnali di allarme\n- Quando evitare la pratica"
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          5728
+        ],
+        "id": "b78abe79-3197-4dc0-97e5-f1741fe3498c",
+        "name": "RiskWarning LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          6160
+        ],
+        "id": "f5872fd0-8c90-490f-9c88-3ed59a9b100c",
+        "name": "RiskWarning Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"physical_risks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Rischi fisici specifici.\"\n    },\n    \"emotional_risks\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Rischi emotivi.\"\n    },\n    \"risk_factors\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Fattori che aumentano i rischi.\"\n    },\n    \"mitigation\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Come mitigare i rischi.\"\n    },\n    \"warning_signs\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Segnali di allarme.\"\n    },\n    \"contraindications\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Quando evitare la pratica.\"\n    }\n  },\n  \"required\": [\"physical_risks\", \"emotional_risks\", \"risk_factors\", \"mitigation\", \"warning_signs\", \"contraindications\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          5952
+        ],
+        "id": "ab7a4a54-84bc-4d56-93fd-9e5b5797484f",
+        "name": "RiskWarning Parser"
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "Suggerisce pratiche di aftercare appropriate dopo una sessione BDSM.",
+          "hasOutputParser": true,
+          "messages": {
+            "messageValues": [
+              {
+                "message": "Pratica: {{ $json.parameters.practice_name }}\n\nFornisci suggerimenti per l'aftercare appropriato dopo questa pratica BDSM. Includi:\n- Cura fisica immediata\n- Supporto emotivo\n- Comunicazione post-sessione\n- Attività di rilassamento\n- Monitoraggio del benessere\n- Durata dell'aftercare\n- Segnali di problemi\n- Quando cercare aiuto\n\nMantieni un tono premuroso e pratico."
+              }
+            ]
+          },
+          "batching": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.7,
+        "position": [
+          -992,
+          6544
+        ],
+        "id": "991a92c5-25cd-4e2f-a673-3027c88d69b4",
+        "name": "AftercareTips LLM"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          -920,
+          6976
+        ],
+        "id": "fe23c342-017b-436a-b9e6-ca6776b57f0b",
+        "name": "AftercareTips Mistral"
+      },
+      {
+        "parameters": {
+          "schemaType": "manual",
+          "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"immediate_care\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Cura fisica immediata.\"\n    },\n    \"emotional_support\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Supporto emotivo.\"\n    },\n    \"communication\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Comunicazione post-sessione.\"\n    },\n    \"relaxation\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Attività di rilassamento.\"\n    },\n    \"monitoring\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Monitoraggio del benessere.\"\n    },\n    \"duration\": {\n      \"type\": \"string\",\n      \"description\": \"Durata dell'aftercare.\"\n    },\n    \"warning_signs\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      },\n      \"description\": \"Segnali di problemi.\"\n    },\n    \"when_to_seek_help\": {\n      \"type\": \"string\",\n      \"description\": \"Quando cercare aiuto.\"\n    }\n  },\n  \"required\": [\"immediate_care\", \"emotional_support\", \"communication\", \"relaxation\", \"monitoring\", \"duration\", \"warning_signs\", \"when_to_seek_help\"],\n  \"additionalProperties\": false\n}\n",
+          "autoFix": true
+        },
+        "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+        "typeVersion": 1.3,
+        "position": [
+          -916,
+          6768
+        ],
+        "id": "7c828aee-9a33-430b-8df3-1aa1dbbdb429",
+        "name": "AftercareTips Parser"
+      },
+      {
+        "parameters": {
+          "functionCode": "return [{ json: { toolName: $json.toolName, result: $json } }];"
+        },
+        "name": "Format Output",
+        "type": "n8n-nodes-base.function",
+        "typeVersion": 1,
+        "position": [
+          -548,
+          1680
+        ],
+        "id": "b631f90e-e855-4099-82b6-ec23d3a8d0b9"
+      },
+      {
+        "parameters": {
+          "rules": {
+            "values": [
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "SearchEvents",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      },
+                      "id": "1c6ed6d9-0cee-4380-b4f3-b97ea6ba4661"
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "SearchEvents"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "3cc583ba-d660-4115-a4a0-c3d9c2a62476",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "EventDetails",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals",
+                        "name": "filter.operator.equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "EventDetails"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "40ed60e1-8502-47e7-bd43-7d3ade45d5ef",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "ListUpcomingEvents",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals",
+                        "name": "filter.operator.equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "ListUpcomingEvents"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "get-topic-list",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "GetTopicList",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "GetTopicList"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "reply-to-topic",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "ReplyToTopic",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "ReplyToTopic"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "moderation-check",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "ModerationCheck",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "ModerationCheck"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "explain-practice",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "ExplainPractice",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "ExplainPractice"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "safety-checklist",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "SafetyChecklist",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "SafetyChecklist"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "glossary-lookup",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "GlossaryLookup",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "GlossaryLookup"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "get-italian-cities",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "GetItalianCities",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "GetItalianCities"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "travel-tips",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "TravelTips",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "TravelTips"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "legal-note",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "LegalNote",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "LegalNote"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "tell-anecdote",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "TellAnecdote",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "TellAnecdote"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "city-trivia",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "CityTrivia",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "CityTrivia"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "ceremonial-greeting",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "CeremonialGreeting",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "CeremonialGreeting"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "consent-reminder",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "ConsentReminder",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "ConsentReminder"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "risk-warning",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "RiskWarning",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "RiskWarning"
+              },
+              {
+                "conditions": {
+                  "options": {
+                    "caseSensitive": true,
+                    "leftValue": "",
+                    "typeValidation": "strict",
+                    "version": 2
+                  },
+                  "conditions": [
+                    {
+                      "id": "aftercare-tips",
+                      "leftValue": "={{ $json.toolName }}",
+                      "rightValue": "AftercareTips",
+                      "operator": {
+                        "type": "string",
+                        "operation": "equals"
+                      }
+                    }
+                  ],
+                  "combinator": "and"
+                },
+                "renameOutput": true,
+                "outputKey": "AftercareTips"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.switch",
+        "typeVersion": 3.2,
+        "position": [
+          -3008,
+          1328
+        ],
+        "id": "29112543-142d-41f9-9d8d-e868f3ea3b14",
+        "name": "Switch"
+      }
+    ],
+    "connections": {
+      "When Executed by Another Workflow": {
+        "main": [
+          [
+            {
+              "node": "Prepare Tool",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Tool": {
+        "main": [
+          [
+            {
+              "node": "Switch",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SearchEvents DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "EventDetails DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ListUpcomingEvents DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GetTopicList DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ReplyToTopic DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ModerationCheck Mistral": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "ModerationCheck LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "ModerationCheck Parser",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ModerationCheck Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "ModerationCheck LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ExplainPractice LLM": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ExplainPractice Mistral": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "ExplainPractice LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "ExplainPractice Parser",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ExplainPractice Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "ExplainPractice LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SafetyChecklist LLM": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SafetyChecklist Mistral": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "SafetyChecklist LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "SafetyChecklist Parser",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SafetyChecklist Parser": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "SafetyChecklist LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GlossaryLookup DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GetItalianCities DB": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain3": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model3": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "TravelTips LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser3",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser3": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "TravelTips LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain4": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model4": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "LegalNote LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser4",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser4": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "LegalNote LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain5": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model5": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "TellAnecdote LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser5",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser5": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "TellAnecdote LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain6": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model6": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "CityTrivia LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser6",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser6": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "CityTrivia LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain7": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model7": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "CeremonialGreeting LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser7",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser7": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "CeremonialGreeting LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain8": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model8": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "ConsentReminder LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser8",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser8": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "ConsentReminder LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain9": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model9": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "RiskWarning LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser9",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser9": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "RiskWarning LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Basic LLM Chain10": {
+        "main": [
+          [
+            {
+              "node": "Format Output",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model10": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "AftercareTips LLM",
+              "type": "ai_languageModel",
+              "index": 0
+            },
+            {
+              "node": "Structured Output Parser10",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Structured Output Parser10": {
+        "ai_outputParser": [
+          [
+            {
+              "node": "AftercareTips LLM",
+              "type": "ai_outputParser",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Switch": {
+        "main": [
+          [
+            {
+              "node": "SearchEvents DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "EventDetails DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "ListUpcomingEvents DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "GetTopicList DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "ReplyToTopic DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "ExplainPractice LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "SafetyChecklist LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "TravelTips LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "LegalNote LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "TellAnecdote LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "CityTrivia LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "CeremonialGreeting LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "ConsentReminder LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "RiskWarning LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "AftercareTips LLM",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "GlossaryLookup DB",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "GetItalianCities DB",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "pinData": {},
+    "meta": {
+      "templateCredsSetupCompleted": true,
+      "instanceId": "8c6e84ac8a1f2fa031f77f5b05ca49514d26b9456f945ac9b4d353f4cfca934e"
+    }
+  }

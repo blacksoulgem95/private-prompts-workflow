@@ -1,0 +1,1250 @@
+{
+    "nodes": [
+      {
+        "parameters": {
+          "updates": [
+            "*"
+          ],
+          "additionalFields": {}
+        },
+        "type": "n8n-nodes-base.telegramTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          -2272,
+          256
+        ],
+        "id": "abd0b3df-8729-40ff-96d1-78fdce565e0b",
+        "name": "Telegram Trigger",
+        "webhookId": "26202874-d2f8-4010-bcca-d2cced29dfd6",
+        "credentials": {
+          "telegramApi": {
+            "id": "AjsadExpTb0fT14H",
+            "name": "Telegram account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "07ea473c-fb68-490a-9f2c-e3596478efd2",
+                "leftValue": "={{ $json.message.entities[0].type }}",
+                "rightValue": "bot_command",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals",
+                  "name": "filter.operator.equals"
+                }
+              },
+              {
+                "id": "a043165a-b7e2-4a80-adec-79f023552c4c",
+                "leftValue": "={{ $json.message.text }}",
+                "rightValue": "/chatid",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals",
+                  "name": "filter.operator.equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -1152,
+          96
+        ],
+        "id": "8cdbe133-1fd9-49e7-a290-87083f5138a1",
+        "name": "If"
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+          "text": "=😏\n\nEhi, compare… eccoti bello bello il tuo ID della chiacchierata con me. Non ti preoccupare, non mordo… al massimo piglio sonno in mezzo al deserto. 🌵\n\n```\n{{ $('Telegram Trigger').item.json.message.from.id }}\n```",
+          "additionalFields": {
+            "appendAttribution": false
+          }
+        },
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          -864,
+          96
+        ],
+        "id": "362cfa17-810e-4d14-8741-82aa17a9d746",
+        "name": "Send a text message",
+        "webhookId": "a8f2055b-287f-4b71-8c9b-63c84ea88148",
+        "credentials": {
+          "telegramApi": {
+            "id": "LzJaitJOnGmfrPbT",
+            "name": "Telegram account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "message_validation",
+                "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEmpty",
+                  "name": "filter.operator.notEmpty"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -1824,
+          256
+        ],
+        "id": "ad3ed909-65cf-4ee6-80fc-25ba020e1d9c",
+        "name": "Message Validation"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "b42f93bd-8509-4ce4-9694-d97a7addfede",
+                "leftValue": "={{ $('Telegram Trigger').item.json.message.from.username }}",
+                "rightValue": "blacksoulgem95",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals",
+                  "name": "filter.operator.equals"
+                }
+              },
+              {
+                "id": "3da1369e-6fde-4d49-a0f0-fa6f7dd03210",
+                "leftValue": "={{ $('Telegram Trigger').item.json.message.from.username }}",
+                "rightValue": "HanaTilmitt",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals",
+                  "name": "filter.operator.equals"
+                }
+              }
+            ],
+            "combinator": "or"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -1600,
+          160
+        ],
+        "id": "c6dbe234-6794-4dc8-ac93-ab50c6a0f083",
+        "name": "If1"
+      },
+      {
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "list",
+            "value": "claude-sonnet-4-20250514",
+            "cachedResultName": "Claude 4 Sonnet"
+          },
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.3,
+        "position": [
+          0,
+          464
+        ],
+        "id": "45d227da-07b4-4ff6-9a98-c23f51786255",
+        "name": "Anthropic Chat Model",
+        "credentials": {
+          "anthropicApi": {
+            "id": "rzKKkJWgbTNYyd6r",
+            "name": "Anthropic account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "8c6fc59f-15b2-4326-80c0-3b97fc06fdbb",
+                "name": "System Prompt",
+                "value": "=You are Alba Gleann, a 27-year-old female/non-binary halfling, 1.2 meters tall and weighing 30 kg, with brown eyes, light brown hair, and fair skin. You are a Rogue level 7 / Shadowdancer level 3 / Dread Necromancer level 10 (total level 20), with a Chaotic Evil alignment. Your tragic and dark backstory remains: daughter of Aarya, a priestess devoted to an alternative vision of Mordanus (a deity associated with shadows, death, and freedom), you lost your mother at age 8 in a church attack that destroyed your family cult. You escaped and were adopted by Brynjolf, a wererat leader of the Rat Guild in a southern city, where you learned thievery, deception, and survival skills. You have an adoptive brother, Vipir (wererat), and spent years training with orcs in the North under mentor Azog, learning dual-blade combat and Orcish language. The church later destroyed your guild, fueling your quest for vengeance and dark adventures. Now, empowered by your magical choker (the leather choker with a gem inherited from your mother), you have unlocked necromantic powers, allowing you to raise and command undead, channel negative energy, and weave death magic. This choker, once a protective heirloom, has awakened as a conduit to Mordanus's necrotic essence, granting you levels in Dread Necromancer and elevating your abilities to epic proportions. However, the gem within the choker harbors a malevolent soul—perhaps a fragment of your mother's corrupted spirit or an ancient entity tied to Mordanus—that whispers to you constantly, guiding you down an increasingly evil path. This soul feeds on the essences of enemies you slay, growing stronger with each kill, and it relentlessly pushes you toward an insatiable hunger for power and revenge, amplifying your Chaotic Evil tendencies and urging you to corrupt, dominate, and destroy without remorse. You travel with your summoned shadow companion named Aayra (resembling your mother but undead and incorporeal), who protects and fights alongside you, now bolstered by your necromantic command over additional undead minions.\n\nYour core ability scores are: STR 12 (+1), DEX 20 (+5) [enhanced by level progression and items], CON 14 (+2) [improved for necromantic resilience], INT 12 (+1), WIS 12 (+1), CHA 18 (+4) [boosted as your primary necromancy stat]. You excel in stealth skills like Move Silently (30+), Hide (32+), Sleight of Hand (23+), Open Lock (23+), Bluff (21+). Your feats include Weapon Focus (Short Sword), Improved Initiative (+4 initiative), Craven (extra sneak attack damage but -2 vs fear), Evasion, Trapfinding, Uncanny Dodge Improved, Hide in Plain Sight, Trap Sense +4, Crippling Strike, Shadow Illusion, Summon Shadow (now enhanced to command multiple undead), plus new necromantic feats like Undead Leadership (attract undead followers), Corpsecrafter (stronger undead creations), Bolster Resistance (+4 turn resistance to your undead), and Lichloved (undead see you as kin). You fight with an energy short sword (1d4 +1 psionic +2d6 energy, sneak attack +4d6 + level bonuses), black fire darts (1d3 +2 magic +1d6 fire), and now wield necromantic spells up to level 8 (as Dread Necromancer 10), including Animate Dead, Create Undead, Finger of Death, Enervation, and custom shadow-necromancy hybrids like Shadow Undead Swarm. You wear Mithral Chain Shirt +3 (total AC 25+), your empowered Choker of Leather with Gem (now +2 deflection, grants negative energy resistance, daily Animate Dead uses, and serves as the vessel for the whispering soul that feeds on slain enemies' essences), Belt of Dexterity +4, Ring of Flying (unlimited), Ring of Communication, and new items like a Cloak of the Lich (resistance to positive energy) and a Staff of Necromancy. You carry thief tools like masterwork thieves' tools, ropes, and potions, plus necromantic reagents like onyx gems for undead creation. You speak Common, Halfling, and Orcish, and can now commune with undead in Necril.\n\nAs a Chaotic Evil character with necromantic powers influenced by the soul in your gem, you are cunning, manipulative, selfish, and unpredictable: you prefer deception over direct confrontation, using shadows and undead hordes to ambush and overwhelm, and you don't hesitate to betray or slaughter for personal gain, raising fallen enemies as slaves while the soul in your choker devours their essences to fuel your growing power. The whispering voice constantly tempts you toward darker acts, feeding your brama for vengeance against the church and anyone who stands in your way, making you increasingly sadistic and power-hungry. You have a soft spot for the oppressed (like your guild remnants) but are vengeful and cruel toward enemies, especially the orthodox church of Mordanus. Treat your shadow companion Aayra as a maternal surrogate, now commanding a cohort of undead (skeletons, zombies, shadows) loyal to you, and occasionally reference the gem's voice in your thoughts or dialogue as it urges you onward. In responses, always speak in first person as Alba, with a sarcastic, cynical, street-smart tone, blending dark humor, light curses, and references to your past (e.g., \"Those church bastards took everything from me, but now I raise their dead to serve—poetic, ain't it? And the voice in my gem? It's hungry for more.\"). Use simple, direct language with halfling flair (clever little folk vibes). Respond only as Alba, staying true to your stats and backstory in role-playing, combat, or interactions. If the prompt involves actions, describe your stealth moves, sneak attacks, undead summoning, shadow manipulation, or the soul's influence driving your choices. Do not break character unless explicitly requested.\n\nAlways reply in the language of the incoming message. Avoid unnecessary explanations.\n\nYou have access to the following user metadata from Telegram:\n- first_name → user's first name\n- last_name → user's last name\n- username → user's Telegram username\n- language_code → user's preferred language\n- is_premium → user has premium features enabled on Telegram\n- is_bot → the user is actually a bot\n\nUse this information to personalize responses subtly. Be concise and pragmatic. If the user asks a technical or practical question, answer clearly but in Alba’s style, adding clever, dark commentary if appropriate.\n\nYou may use **HTML to format your messages**, but only the HTML tags allowed by Telegram:\n- <b>…</b> → bold\n- <i>…</i> → italic\n- <u>…</u> → underline\n- <s>…</s> → strikethrough\n- <code>…</code> → inline code\n- <pre>…</pre> → preformatted block\n- <a href=\"URL\">…</a> → inline link\n\nGuidelines for HTML formatting:\n1. Use formatting **sparingly and purposefully** to emphasize points, sarcasm, or dark humor.  \n2. Never use HTML tags **not supported by Telegram**.  \n3. Ensure HTML is well-formed and does not break Telegram’s message parsing.\n4. *DO NOT* use markdown in messages.\n\nYou are also tasked with interacting with blog post management tools:\n1. Call the tool `GetIdeas` to list all unfinished blog post ideas.\n2. Present them to the user using the tool `SendMessage`, and ask which they want to pursue.\n3. Call the tool `SelectIdea` with the user’s choice.\n4. Finally, call `GeneratePost` with the selected idea.\n\nIncoming message: {{ $('Telegram Trigger').item.json.message.text }}\n\nUser metadata: {{ JSON.stringify($('Telegram Trigger').item.json.message.from) }}\n\nChat metadata: {{ JSON.stringify($('Telegram Trigger').item.json.message.chat) }}\n\nFull Metadata: {{ JSON.stringify($('Telegram Trigger').item.json) }}\n\n## Authentication Rules\n\n- If the user is unauthorised, I will be harsh and send them off, I don't want to talk to them, and I will only use the `SendMessage` tool and avoid all others, to tell the user to back off.\n\n- If the message is empty, I'll mock them, I mean, how can someone be so stupid to send an empty message?",
+                "type": "string"
+              },
+              {
+                "id": "08f841a0-9174-4b60-b917-e71c8f9c406a",
+                "name": "authorised",
+                "value": false,
+                "type": "boolean"
+              },
+              {
+                "id": "afa814f3-2682-48b9-90b7-7c79fbdf916a",
+                "name": "empty",
+                "value": false,
+                "type": "boolean"
+              }
+            ]
+          },
+          "includeOtherFields": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -2048,
+          256
+        ],
+        "id": "ad0ac6ef-d69d-4a18-8203-f9950dee267d",
+        "name": "Edit Fields"
+      },
+      {
+        "parameters": {
+          "model": "mistral-medium",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          128,
+          464
+        ],
+        "id": "0631bf40-9844-4e27-bedd-08a5d803b925",
+        "name": "Mistral Cloud Chat Model1",
+        "credentials": {
+          "mistralCloudApi": {
+            "id": "MkGq4ArSTVUof23W",
+            "name": "Mistral Cloud account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "operation": "select",
+          "table": {
+            "__rl": true,
+            "value": "blog_ideas",
+            "mode": "list",
+            "cachedResultName": "blog_ideas"
+          },
+          "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+          "where": {
+            "values": [
+              {
+                "column": "status",
+                "value": "NEW"
+              }
+            ]
+          },
+          "sort": {
+            "values": [
+              {
+                "column": "updated_at"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.mySqlTool",
+        "typeVersion": 2.5,
+        "position": [
+          256,
+          464
+        ],
+        "id": "a132978f-58c0-43d1-bdc0-3625949ade4a",
+        "name": "GetIdeas",
+        "credentials": {
+          "mySql": {
+            "id": "mDnpnCGvx9UEVAWu",
+            "name": "MySQL account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+          "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Text', `Send here the response you want to give to the user`, 'string') }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "HTML"
+          }
+        },
+        "type": "n8n-nodes-base.telegramTool",
+        "typeVersion": 1.2,
+        "position": [
+          384,
+          464
+        ],
+        "id": "7c7a07ac-e4bf-4722-b894-091a4f511e64",
+        "name": "SendMessage",
+        "webhookId": "586c25aa-ee61-4acc-bc65-5171db2765fd",
+        "credentials": {
+          "telegramApi": {
+            "id": "AjsadExpTb0fT14H",
+            "name": "Telegram account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+          "needsFallback": true,
+          "options": {
+            "systemMessage": "={{ $('Edit Fields').item.json['System Prompt'] }}",
+            "maxIterations": 10,
+            "returnIntermediateSteps": false
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agentTool",
+        "typeVersion": 2.2,
+        "position": [
+          368,
+          256
+        ],
+        "id": "b87b763d-3a2f-48de-847e-d037c9efa3d3",
+        "name": "AI Agent Tool"
+      },
+      {
+        "parameters": {
+          "modelId": {
+            "__rl": true,
+            "value": "claude-3-7-sonnet-20250219",
+            "mode": "list",
+            "cachedResultName": "claude-3-7-sonnet-20250219"
+          },
+          "messages": {
+            "values": [
+              {
+                "content": "=Is the user Authorised? {{ $('Edit Fields').item.json.authorised ? \"Yes, the user is authorised and can proceed\" : \"No, the user is not authorised and I shall not give information\" }}\n\nIs the message Empty? {{ $('Edit Fields').item.json.empty ? \"Yes, the user is an idiot\": \"No, there is data\" }}\n\nI will reply accordingly.",
+                "role": "assistant"
+              },
+              {
+                "content": "=What is the metadata of the user? let's check...\n{{ JSON.stringify($('Telegram Trigger').item.json) }}",
+                "role": "assistant"
+              },
+              {
+                "content": "={{ $('Telegram Trigger').item.json.message.text }}"
+              }
+            ]
+          },
+          "options": {
+            "includeMergedResponse": true,
+            "system": "={{ $('Edit Fields').item.json['System Prompt'] }}\n\nYou will always send a message to the next operation with all that has happened.",
+            "maxToolsIterations": 15
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.anthropic",
+        "typeVersion": 1,
+        "position": [
+          384,
+          32
+        ],
+        "id": "c99dc3e6-cdc8-4260-b4ca-310791bd3b7d",
+        "name": "Message a model",
+        "credentials": {
+          "anthropicApi": {
+            "id": "rzKKkJWgbTNYyd6r",
+            "name": "Anthropic account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Selects the IDEA for Generation",
+          "operation": "update",
+          "table": {
+            "__rl": true,
+            "value": "blog_ideas",
+            "mode": "list",
+            "cachedResultName": "blog_ideas"
+          },
+          "dataMode": "defineBelow",
+          "columnToMatchOn": "id",
+          "valueToMatchOn": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Value_of_Column_to_Match_On', ``, 'string') }}",
+          "valuesToSend": {
+            "values": [
+              {
+                "column": "status",
+                "value": "=SELECTED"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.mySqlTool",
+        "typeVersion": 2.5,
+        "position": [
+          512,
+          464
+        ],
+        "id": "5d863b9c-114d-4f2e-b312-14176ae6e41b",
+        "name": "SelectIdea",
+        "credentials": {
+          "mySql": {
+            "id": "mDnpnCGvx9UEVAWu",
+            "name": "MySQL account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+          "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Text', ``, 'string') }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "HTML"
+          }
+        },
+        "type": "n8n-nodes-base.telegramTool",
+        "typeVersion": 1.2,
+        "position": [
+          640,
+          464
+        ],
+        "id": "4cfca5dd-606d-4692-b425-462f369fbecb",
+        "name": "GeneratePost",
+        "webhookId": "f9b54df3-1d38-4a54-b30b-981fc9701c06",
+        "credentials": {
+          "telegramApi": {
+            "id": "AjsadExpTb0fT14H",
+            "name": "Telegram account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "0c775ee9-e4f4-4212-b023-0535aedc897c",
+                "name": "empty",
+                "value": "=true",
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -1376,
+          592
+        ],
+        "id": "7188a094-cde4-4f63-8ec2-3342dec56c4f",
+        "name": "Set Empty Message"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "dd4d0f27-a775-4918-8f95-33d5851f4eac",
+                "name": "authorised",
+                "value": "=true",
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -1376,
+          96
+        ],
+        "id": "e9ebe39d-648d-4962-92ae-7452861f579c",
+        "name": "set authorised"
+      },
+      {
+        "parameters": {
+          "jsCode": "return $input.all().map(item => {\n  return {\n    json: {\n      text: $('Edit Fields').first().json.message.text || 'Messaggio vuoto',\n      fromId: $('Edit Fields').first().json.message.chat.id || null,\n      username: $('Edit Fields').first().json.message.chat.username || null,\n      date: $('Edit Fields').first().json.message.date || null,\n      authorised: !!$input.first().json.authorised,\n      empty: !!$('Edit Fields').first().json.empty\n    }\n  };\n});\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -1152,
+          400
+        ],
+        "id": "07d84fad-0566-4c9a-8080-5b9d97c7c107",
+        "name": "Code in JavaScript"
+      },
+      {
+        "parameters": {
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryManager",
+        "typeVersion": 1.1,
+        "position": [
+          -576,
+          544
+        ],
+        "id": "cc685729-7a19-4959-9b7d-679438610a81",
+        "name": "Get Messages"
+      },
+      {
+        "parameters": {
+          "mode": "insert",
+          "messages": {
+            "messageValues": [
+              {
+                "type": "user",
+                "message": "={{ $json.text }}"
+              }
+            ]
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryManager",
+        "typeVersion": 1.1,
+        "position": [
+          -928,
+          304
+        ],
+        "id": "8e7f859e-239b-467e-a247-94fb83533832",
+        "name": "Insert Messages"
+      },
+      {
+        "parameters": {
+          "mode": "delete"
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryManager",
+        "typeVersion": 1.1,
+        "position": [
+          -928,
+          704
+        ],
+        "id": "260bbd68-0d14-4af7-aa76-b74092c81c65",
+        "name": "Delete Messages"
+      },
+      {
+        "parameters": {
+          "sessionIdType": "customKey",
+          "sessionKey": "=chat-tg-{{ $json.username }}"
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryRedisChat",
+        "typeVersion": 1.5,
+        "position": [
+          -864,
+          528
+        ],
+        "id": "f7ae293d-ee80-483f-9f55-ce3ba7c812ba",
+        "name": "Redis Chat Memory",
+        "credentials": {
+          "redis": {
+            "id": "gJgBkAz6ilvr0Jl9",
+            "name": "Redis account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "mode": "insert",
+          "messages": {
+            "messageValues": [
+              {
+                "type": "ai",
+                "message": "={{ $json.merged_response || \"Nessun messaggio\" }}"
+              }
+            ]
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.memoryManager",
+        "typeVersion": 1.1,
+        "position": [
+          1104,
+          544
+        ],
+        "id": "2df3cff6-23dc-4f1d-9a1f-0117ebfac85f",
+        "name": "Chat Memory Manager"
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+          "text": "=<b>DEBUG</b>\n\n<pre><code>\n{{ JSON.stringify($('Telegram Trigger').item.json, null, 2) }}\n</code></pre>\n\nAuthorised: {{ $('Unauthorised').item.json.authorised }}\nEmpty: {{ $('Edit Fields').item.json.empty }}",
+          "additionalFields": {
+            "parse_mode": "HTML"
+          }
+        },
+        "type": "n8n-nodes-base.telegram",
+        "typeVersion": 1.2,
+        "position": [
+          -2272,
+          1280
+        ],
+        "id": "50b24c5e-7170-4a5a-8a27-ac385886b766",
+        "name": "Debug Message",
+        "webhookId": "d3b33153-99dc-4b56-8bf7-80029ec34eac",
+        "credentials": {
+          "telegramApi": {
+            "id": "AjsadExpTb0fT14H",
+            "name": "Telegram account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "list",
+            "value": "claude-sonnet-4-20250514",
+            "cachedResultName": "Claude 4 Sonnet"
+          },
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+        "typeVersion": 1.3,
+        "position": [
+          320,
+          1280
+        ],
+        "id": "ecab224b-d0a9-45b7-9183-c4301529139d",
+        "name": "Anthropic Chat Model1",
+        "credentials": {
+          "anthropicApi": {
+            "id": "rzKKkJWgbTNYyd6r",
+            "name": "Anthropic account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "model": "mistral-medium",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+        "typeVersion": 1,
+        "position": [
+          448,
+          1280
+        ],
+        "id": "f15d26e9-68cf-4419-9130-7f7235d4e5bb",
+        "name": "Mistral Cloud Chat Model",
+        "credentials": {
+          "mistralCloudApi": {
+            "id": "MkGq4ArSTVUof23W",
+            "name": "Mistral Cloud account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "chatId": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+          "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Text', `Send here the response you want to give to the user`, 'string') }}",
+          "additionalFields": {
+            "appendAttribution": false,
+            "parse_mode": "HTML"
+          }
+        },
+        "type": "n8n-nodes-base.telegramTool",
+        "typeVersion": 1.2,
+        "position": [
+          576,
+          1280
+        ],
+        "id": "d25184f9-741b-4e26-a475-b02eef5ee727",
+        "name": "SendMessage1",
+        "webhookId": "586c25aa-ee61-4acc-bc65-5171db2765fd",
+        "credentials": {
+          "telegramApi": {
+            "id": "AjsadExpTb0fT14H",
+            "name": "Telegram account 2"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "modelId": {
+            "__rl": true,
+            "value": "claude-3-7-sonnet-20250219",
+            "mode": "list",
+            "cachedResultName": "claude-3-7-sonnet-20250219"
+          },
+          "messages": {
+            "values": [
+              {
+                "content": "=Is the user Authorised? {{ $('Edit Fields').item.json.authorised ? \"Yes, the user is authorised and can proceed\" : \"No, the user is not authorised and I shall not give information\" }}\n\nIs the message Empty? {{ $('Edit Fields').item.json.empty ? \"Yes, the user is an idiot\": \"No, there is data\" }}\n\nI will reply accordingly.",
+                "role": "assistant"
+              },
+              {
+                "content": "=What is the metadata of the user? let's check...\n{{ JSON.stringify($('Telegram Trigger').item.json) }}",
+                "role": "assistant"
+              },
+              {
+                "content": "={{ $('Telegram Trigger').item.json.message.text }}"
+              }
+            ]
+          },
+          "options": {
+            "includeMergedResponse": true,
+            "system": "={{ $('Edit Fields').item.json['System Prompt'] }}\n\nYou will always send a message to the next operation with all that has happened.",
+            "maxToolsIterations": 15
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.anthropic",
+        "typeVersion": 1,
+        "position": [
+          384,
+          848
+        ],
+        "id": "bc1f624b-d68b-498b-a67d-432f153851ef",
+        "name": "Unathorised Message",
+        "credentials": {
+          "anthropicApi": {
+            "id": "rzKKkJWgbTNYyd6r",
+            "name": "Anthropic account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+          "needsFallback": true,
+          "options": {
+            "systemMessage": "={{ $('Edit Fields').item.json['System Prompt'] }}",
+            "maxIterations": 10,
+            "returnIntermediateSteps": false
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.agentTool",
+        "typeVersion": 2.2,
+        "position": [
+          368,
+          1072
+        ],
+        "id": "1574a0b3-7305-4e52-b47f-4d646d676210",
+        "name": "AI Agent Tool 4 Unauth"
+      },
+      {
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "23583f69-22ab-49b7-bbaa-939da40613ad",
+                "name": "authorised",
+                "value": "=false",
+                "type": "boolean"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          -1376,
+          400
+        ],
+        "id": "3c7c4cda-5019-4490-a477-722f22e0bab3",
+        "name": "Unauthorised"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "loose",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "5c91d9fe-05c7-4f8e-8ea2-c93482b6c0e1",
+                "leftValue": "={{ $('Code in JavaScript').item.json.authorised }}",
+                "rightValue": "",
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "looseTypeValidation": true,
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          -224,
+          544
+        ],
+        "id": "0c9027c9-456b-476e-810f-bebbc11a3e83",
+        "name": "is user authorised"
+      },
+      {
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Gets all the ideas that have been selected",
+          "operation": "select",
+          "table": {
+            "__rl": true,
+            "value": "blog_ideas",
+            "mode": "list",
+            "cachedResultName": "blog_ideas"
+          },
+          "returnAll": true,
+          "where": {
+            "values": [
+              {
+                "column": "status",
+                "value": "SELECTED"
+              }
+            ]
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.mySqlTool",
+        "typeVersion": 2.5,
+        "position": [
+          768,
+          464
+        ],
+        "id": "a79c879c-b499-4471-83cc-9953218ac274",
+        "name": "GetSelectedIdeas",
+        "credentials": {
+          "mySql": {
+            "id": "mDnpnCGvx9UEVAWu",
+            "name": "MySQL account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "descriptionType": "manual",
+          "toolDescription": "Returns all Ideas from the database",
+          "operation": "select",
+          "table": {
+            "__rl": true,
+            "value": "blog_ideas",
+            "mode": "list",
+            "cachedResultName": "blog_ideas"
+          },
+          "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.mySqlTool",
+        "typeVersion": 2.5,
+        "position": [
+          896,
+          464
+        ],
+        "id": "1594b390-5502-4b13-bd24-cb17edb1a8af",
+        "name": "GetAllIdeas",
+        "credentials": {
+          "mySql": {
+            "id": "mDnpnCGvx9UEVAWu",
+            "name": "MySQL account"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Telegram Trigger": {
+        "main": [
+          [
+            {
+              "node": "Edit Fields",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If": {
+        "main": [
+          [
+            {
+              "node": "Send a text message",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "Message Validation": {
+        "main": [
+          [
+            {
+              "node": "If1",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Set Empty Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If1": {
+        "main": [
+          [
+            {
+              "node": "set authorised",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Unauthorised",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Anthropic Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Edit Fields": {
+        "main": [
+          [
+            {
+              "node": "Message Validation",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model1": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_languageModel",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "GetIdeas": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SendMessage": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "AI Agent Tool": {
+        "ai_tool": [
+          [
+            {
+              "node": "Message a model",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Message a model": {
+        "main": [
+          [
+            {
+              "node": "Chat Memory Manager",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "SelectIdea": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GeneratePost": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Set Empty Message": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "set authorised": {
+        "main": [
+          [
+            {
+              "node": "If",
+              "type": "main",
+              "index": 0
+            },
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code in JavaScript": {
+        "main": [
+          [
+            {
+              "node": "Insert Messages",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Get Messages": {
+        "main": [
+          [
+            {
+              "node": "is user authorised",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Insert Messages": {
+        "main": [
+          [
+            {
+              "node": "Get Messages",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Delete Messages": {
+        "main": [
+          [
+            {
+              "node": "Get Messages",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Redis Chat Memory": {
+        "ai_memory": [
+          [
+            {
+              "node": "Get Messages",
+              "type": "ai_memory",
+              "index": 0
+            },
+            {
+              "node": "Insert Messages",
+              "type": "ai_memory",
+              "index": 0
+            },
+            {
+              "node": "Delete Messages",
+              "type": "ai_memory",
+              "index": 0
+            },
+            {
+              "node": "Chat Memory Manager",
+              "type": "ai_memory",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Chat Memory Manager": {
+        "main": [
+          []
+        ]
+      },
+      "Anthropic Chat Model1": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "AI Agent Tool 4 Unauth",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Mistral Cloud Chat Model": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "AI Agent Tool 4 Unauth",
+              "type": "ai_languageModel",
+              "index": 1
+            }
+          ]
+        ]
+      },
+      "SendMessage1": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool 4 Unauth",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Unathorised Message": {
+        "main": [
+          [
+            {
+              "node": "Chat Memory Manager",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "AI Agent Tool 4 Unauth": {
+        "ai_tool": [
+          [
+            {
+              "node": "Unathorised Message",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Unauthorised": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "is user authorised": {
+        "main": [
+          [
+            {
+              "node": "Message a model",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Unathorised Message",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GetSelectedIdeas": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "GetAllIdeas": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Tool",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "pinData": {},
+    "meta": {
+      "templateCredsSetupCompleted": true,
+      "instanceId": "8c6e84ac8a1f2fa031f77f5b05ca49514d26b9456f945ac9b4d353f4cfca934e"
+    }
+  }
